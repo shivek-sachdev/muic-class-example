@@ -1,0 +1,6 @@
+{
+  "name": "Nocturne",
+  "description": "A sleek, black-themed personal to-do list built for fast desktop and mobile task entry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
