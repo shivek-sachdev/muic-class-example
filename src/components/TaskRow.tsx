@@ -1,4 +1,4 @@
-import { Check, Pencil, Trash2, AlertCircle } from 'lucide-react';
+import { AlertCircle, Check, Pencil, Trash2 } from 'lucide-react';
 import { TodoItem } from '../types/todo';
 
 interface TaskRowProps {
@@ -18,24 +18,30 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: TaskRowProps) {
   return (
     <div
       className={`group flex items-start gap-2 sm:gap-3 px-2 sm:px-4 py-2.5 sm:py-3.5 transition-colors duration-150 ${
-        task.completed ? 'bg-white/[0.01]' : 'hover:bg-white/[0.025]'
+        task.completed
+          ? 'bg-[var(--bg-surface-muted)]'
+          : 'hover:bg-[var(--bg-surface-hover)]'
       }`}
     >
       {/* 44x44 accessible touch hitbox for completion toggle */}
       <button
         type="button"
         onClick={() => onToggle(task.id)}
-        aria-label={task.completed ? `Mark "${task.title}" as active` : `Mark "${task.title}" as completed`}
+        aria-label={
+          task.completed
+            ? `Mark "${task.title}" as active`
+            : `Mark "${task.title}" as completed`
+        }
         aria-pressed={task.completed}
-        className="min-h-[44px] min-w-[44px] -ml-1 flex items-center justify-center rounded-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-95 transition-transform duration-150"
+        className="min-h-[44px] min-w-[44px] -ml-1 flex items-center justify-center rounded-xl shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-strong)] active:scale-95 transition-transform duration-150"
       >
         <span
           className={`w-[22px] h-[22px] rounded-full border flex items-center justify-center transition-all duration-150 ${
             task.completed
-              ? 'bg-emerald-500 border-emerald-500 text-[#070709]'
+              ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white dark:text-[#070709]'
               : task.priority === 'high'
-              ? 'border-amber-400/75 group-hover:border-amber-300 bg-transparent'
-              : 'border-zinc-600 group-hover:border-zinc-300 bg-transparent'
+              ? 'border-amber-600 dark:border-amber-400/75 group-hover:border-amber-700 dark:group-hover:border-amber-300 bg-transparent'
+              : 'border-zinc-400 dark:border-zinc-600 group-hover:border-zinc-700 dark:group-hover:border-zinc-300 bg-transparent'
           }`}
         >
           {task.completed && <Check className="w-3.5 h-3.5 stroke-[2.75]" />}
@@ -49,7 +55,9 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: TaskRowProps) {
       >
         <p
           className={`text-[15px] sm:text-base font-medium leading-snug break-words transition-colors duration-150 ${
-            task.completed ? 'line-through text-zinc-500' : 'text-zinc-100'
+            task.completed
+              ? 'line-through text-[var(--text-muted)]'
+              : 'text-[var(--text-primary)]'
           }`}
         >
           {task.title}
@@ -58,7 +66,9 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: TaskRowProps) {
         {task.notes && (
           <p
             className={`mt-1 text-xs sm:text-[13px] leading-relaxed break-words ${
-              task.completed ? 'text-zinc-600' : 'text-zinc-400'
+              task.completed
+                ? 'text-[var(--text-muted)] opacity-75'
+                : 'text-[var(--text-secondary)]'
             }`}
           >
             {task.notes}
@@ -66,26 +76,34 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: TaskRowProps) {
         )}
 
         {/* Unboxed inline metadata with typographic separators */}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-400">
-          <span className={task.completed ? 'text-zinc-600' : 'text-zinc-300'}>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+          <span
+            className={
+              task.completed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
+            }
+          >
             {task.category}
           </span>
-          <span aria-hidden="true" className="text-zinc-600">
+          <span aria-hidden="true" className="text-[var(--text-muted)]">
             ·
           </span>
-          <span className={`font-mono tabular-nums ${task.completed ? 'text-zinc-600' : 'text-zinc-400'}`}>
+          <span
+            className={`font-mono tabular-nums ${
+              task.completed ? 'text-[var(--text-muted)]' : 'text-[var(--text-secondary)]'
+            }`}
+          >
             {task.due}
           </span>
-          <span aria-hidden="true" className="text-zinc-600">
+          <span aria-hidden="true" className="text-[var(--text-muted)]">
             ·
           </span>
           <span
             className={`inline-flex items-center gap-1 ${
               task.completed
-                ? 'text-zinc-600'
+                ? 'text-[var(--text-muted)]'
                 : task.priority === 'high'
-                ? 'text-amber-300'
-                : 'text-zinc-400'
+                ? 'text-amber-700 dark:text-amber-300 font-medium'
+                : 'text-[var(--text-secondary)]'
             }`}
           >
             {task.priority === 'high' && !task.completed && (
@@ -95,22 +113,24 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: TaskRowProps) {
           </span>
           {task.completed && (
             <>
-              <span aria-hidden="true" className="text-zinc-600">
+              <span aria-hidden="true" className="text-[var(--text-muted)]">
                 ·
               </span>
-              <span className="text-emerald-400/90">Done</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                Done
+              </span>
             </>
           )}
         </div>
       </div>
 
-      {/* Action buttons — always reachable on mobile, subtle opacity reveal on desktop hover */}
-      <div className="flex items-center shrink-0 -mr-1 sm:opacity-70 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+      {/* Action buttons */}
+      <div className="flex items-center shrink-0 -mr-1 sm:opacity-75 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
         <button
           type="button"
           onClick={() => onEdit(task)}
           aria-label={`Edit "${task.title}"`}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-strong)] transition-colors"
         >
           <Pencil className="w-4 h-4" />
         </button>
@@ -118,7 +138,7 @@ export function TaskRow({ task, onToggle, onEdit, onDelete }: TaskRowProps) {
           type="button"
           onClick={() => onDelete(task)}
           aria-label={`Delete "${task.title}"`}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-colors"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-strong)] transition-colors"
         >
           <Trash2 className="w-4 h-4" />
         </button>

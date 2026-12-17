@@ -34,7 +34,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255, 255, 255, 0.08)"
+          stroke="var(--ring-track)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -42,7 +42,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={percentage === 100 && total > 0 ? '#10B981' : '#F4F4F6'}
+          stroke={percentage === 100 && total > 0 ? '#10B981' : 'var(--ring-fill)'}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -50,7 +50,7 @@ export function ProgressRing({
           className="transition-[stroke-dashoffset,stroke] duration-300 ease-out"
         />
       </svg>
-      <span className="absolute font-mono text-xs font-medium text-zinc-100 tabular-nums">
+      <span className="absolute font-mono text-xs font-medium text-[var(--text-primary)] tabular-nums">
         {percentage}%
       </span>
     </div>

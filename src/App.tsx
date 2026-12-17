@@ -1,20 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpDown,
+  CheckCircle2,
   Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
   X,
-  CheckCircle2,
-  ArrowUpDown,
 } from 'lucide-react';
-import { createInitialTodos } from './data/initialTodos';
 import { ProgressRing } from './components/ProgressRing';
+import { SnowfallCanvas } from './components/SnowfallCanvas';
 import { TaskRow } from './components/TaskRow';
 import { TaskSheetModal } from './components/TaskSheetModal';
+import { ThemeSwitcher } from './components/ThemeSwitcher';
+import { createInitialTodos } from './data/initialTodos';
 import {
   CATEGORIES,
   DUE_OPTIONS,
+  ThemeMode,
   TodoCategory,
   TodoDue,
   TodoItem,
@@ -24,6 +27,7 @@ import {
 } from './types/todo';
 
 const STORAGE_KEY = 'nocturne_prototype_todos_v1';
+const THEME_STORAGE_KEY = 'shivek_task_theme_v1';
 
 const PRIORITY_RANK: Record<TodoPriority, number> = {
   high: 0,
@@ -45,7 +49,20 @@ function loadStoredTodos(): TodoItem[] {
   return createInitialTodos();
 }
 
+function loadStoredTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark' || saved === 'snowing') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'light';
+}
+
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(loadStoredTheme);
   const [todos, setTodos] = useState<TodoItem[]>(loadStoredTodos);
   const [statusFilter, setStatusFilter] = useState<TodoStatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<TodoCategory | 'All'>('All');
@@ -75,6 +92,30 @@ export default function App() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const desktopInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('dark', 'snowing');
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else if (theme === 'snowing') {
+      root.classList.add('dark', 'snowing');
+    }
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        theme === 'light' ? '#f7f7f8' : theme === 'dark' ? '#070709' : '#07101d'
+      );
+    }
+
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     try {
@@ -142,7 +183,6 @@ export default function App() {
     });
 
     return [...list].sort((a, b) => {
-      // Keep active tasks above completed when viewing "All"
       if (statusFilter === 'all' && a.completed !== b.completed) {
         return a.completed ? 1 : -1;
       }
@@ -310,9 +350,17 @@ export default function App() {
     statusFilter !== 'all' || categoryFilter !== 'All' || searchQuery.trim().length > 0;
 
   return (
-    <div className="min-h-dvh bg-[#070709] text-[#F4F4F6] flex flex-col">
+    <div
+      className={`min-h-dvh text-[var(--text-primary)] flex flex-col relative transition-colors duration-200 ${
+        theme === 'snowing'
+          ? 'bg-gradient-to-b from-[#060D1A] via-[#0B172A] to-[#0F213B]'
+          : 'bg-[var(--bg-canvas)]'
+      }`}
+    >
+      <SnowfallCanvas active={theme === 'snowing'} />
+
       {/* Clean 3-Zone Top Header Bar (non-sticky on mobile so sticky stays <= 15%) */}
-      <header className="border-b border-white/[0.08] bg-[#070709]">
+      <header className="relative z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
           <a
             href="#top"
@@ -322,17 +370,17 @@ export default function App() {
               setStatusFilter('all');
               setSearchQuery('');
             }}
-            className="font-display text-xl sm:text-[22px] font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-lg"
+            className="font-display text-xl sm:text-[22px] font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-strong)] rounded-lg"
           >
             Shivek's Task
           </a>
 
-          <div className="hidden md:flex items-center gap-6 text-sm text-zinc-400">
+          <div className="hidden md:flex items-center gap-6 text-sm text-[var(--text-secondary)]">
             <button
               type="button"
               onClick={() => setStatusFilter('all')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-white ${
-                statusFilter === 'all' ? 'text-white font-medium' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--text-primary)] ${
+                statusFilter === 'all' ? 'text-[var(--text-primary)] font-medium' : ''
               }`}
             >
               All Tasks
@@ -340,8 +388,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => setStatusFilter('active')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-white ${
-                statusFilter === 'active' ? 'text-white font-medium' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--text-primary)] ${
+                statusFilter === 'active' ? 'text-[var(--text-primary)] font-medium' : ''
               }`}
             >
               Active
@@ -349,8 +397,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setStatusFilter('completed')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-white ${
-                statusFilter === 'completed' ? 'text-white font-medium' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--text-primary)] ${
+                statusFilter === 'completed'
+                  ? 'text-[var(--text-primary)] font-medium'
+                  : ''
               }`}
             >
               Completed
@@ -358,7 +408,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden sm:inline font-mono text-xs text-zinc-400 tabular-nums whitespace-nowrap">
+            <span className="hidden sm:inline font-mono text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
               {formattedToday}
             </span>
             <button
@@ -368,7 +418,7 @@ export default function App() {
                 setSheetSeedTitle('');
                 setSheetOpen(true);
               }}
-              className="min-h-[40px] sm:min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-white text-[#070709] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-zinc-200 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-[var(--accent-bg)] text-[var(--accent-fg)] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--accent-bg-hover)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-strong)]"
             >
               <Plus className="w-4 h-4 stroke-[2.25]" />
               <span>New Task</span>
@@ -380,20 +430,55 @@ export default function App() {
       {/* Main Content Container */}
       <main
         id="top"
-        className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-28 lg:pb-14"
+        className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-7 pb-28 lg:pb-14"
       >
+        {/* Top Workspace Bar with 3-Mode Theme Switcher */}
+        <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="hidden lg:block">
+            <h1 className="font-display text-3xl font-semibold text-[var(--text-primary)] tracking-tight text-balance">
+              {categoryFilter === 'All' ? 'Workspace Tasks' : `${categoryFilter} Tasks`}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)] mt-0.5 font-mono tabular-nums">
+              {filteredTodos.length} shown · {stats.active} active
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+            <ThemeSwitcher theme={theme} onChange={setTheme} />
+            <div className="hidden lg:flex items-center gap-1.5">
+              {stats.completed > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearCompleted}
+                  className="min-h-[40px] px-3 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap"
+                >
+                  Clear completed
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleResetDemo}
+                className="min-h-[40px] px-3 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset sample</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         {/* Mobile & Tablet Summary Strip */}
         <section
           aria-label="Task progress summary"
-          className="lg:hidden mb-5 bg-[#0F0F13] border border-white/[0.08] rounded-2xl p-4 flex items-center justify-between gap-4"
+          className="lg:hidden mb-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 flex items-center justify-between gap-4 backdrop-blur-md"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <ProgressRing completed={stats.completed} total={stats.total} size={52} />
             <div className="min-w-0">
-              <h1 className="font-display text-lg font-semibold text-white tracking-tight truncate">
+              <h1 className="font-display text-lg font-semibold text-[var(--text-primary)] tracking-tight truncate">
                 {categoryFilter === 'All' ? 'Today’s Tasks' : categoryFilter}
               </h1>
-              <p className="text-xs text-zinc-400 font-mono tabular-nums mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] font-mono tabular-nums mt-0.5">
                 {stats.active} active · {stats.completed} done
               </p>
             </div>
@@ -404,7 +489,7 @@ export default function App() {
             onClick={handleResetDemo}
             aria-label="Reset sample tasks"
             title="Reset sample tasks"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors shrink-0"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -417,9 +502,9 @@ export default function App() {
             {/* Desktop Task Composer */}
             <section
               aria-label="Create a task"
-              className="bg-[#0F0F13] border border-white/[0.08] rounded-2xl p-5"
+              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 backdrop-blur-md"
             >
-              <h2 className="font-display text-base font-semibold text-white mb-3.5">
+              <h2 className="font-display text-base font-semibold text-[var(--text-primary)] mb-3.5">
                 Quick Add
               </h2>
               <form onSubmit={handleDesktopSubmit} className="space-y-3.5">
@@ -434,7 +519,7 @@ export default function App() {
                     value={desktopTitle}
                     onChange={(e) => setDesktopTitle(e.target.value)}
                     placeholder="Add a task and press Enter..."
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/40 transition-colors"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
                   />
                 </div>
 
@@ -442,7 +527,7 @@ export default function App() {
                   <div>
                     <label
                       htmlFor="desktop-category"
-                      className="block text-[11px] text-zinc-400 mb-1"
+                      className="block text-[11px] text-[var(--text-secondary)] mb-1"
                     >
                       Category
                     </label>
@@ -450,10 +535,14 @@ export default function App() {
                       id="desktop-category"
                       value={desktopCategory}
                       onChange={(e) => setDesktopCategory(e.target.value as TodoCategory)}
-                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[#070709] border border-white/[0.09] text-xs font-medium text-zinc-200 focus:outline-none focus:border-white/40"
+                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-strong)]"
                     >
                       {CATEGORIES.map((c) => (
-                        <option key={c} value={c} className="bg-[#0F0F13]">
+                        <option
+                          key={c}
+                          value={c}
+                          className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                        >
                           {c}
                         </option>
                       ))}
@@ -463,7 +552,7 @@ export default function App() {
                   <div>
                     <label
                       htmlFor="desktop-priority"
-                      className="block text-[11px] text-zinc-400 mb-1"
+                      className="block text-[11px] text-[var(--text-secondary)] mb-1"
                     >
                       Priority
                     </label>
@@ -471,15 +560,24 @@ export default function App() {
                       id="desktop-priority"
                       value={desktopPriority}
                       onChange={(e) => setDesktopPriority(e.target.value as TodoPriority)}
-                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[#070709] border border-white/[0.09] text-xs font-medium text-zinc-200 focus:outline-none focus:border-white/40"
+                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-strong)]"
                     >
-                      <option value="high" className="bg-[#0F0F13]">
+                      <option
+                        value="high"
+                        className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                      >
                         High
                       </option>
-                      <option value="medium" className="bg-[#0F0F13]">
+                      <option
+                        value="medium"
+                        className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                      >
                         Medium
                       </option>
-                      <option value="low" className="bg-[#0F0F13]">
+                      <option
+                        value="low"
+                        className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                      >
                         Low
                       </option>
                     </select>
@@ -487,7 +585,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <span className="block text-[11px] text-zinc-400 mb-1.5">
+                  <span className="block text-[11px] text-[var(--text-secondary)] mb-1.5">
                     Schedule
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -498,8 +596,8 @@ export default function App() {
                         onClick={() => setDesktopDue(option)}
                         className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border ${
                           desktopDue === option
-                            ? 'bg-white/[0.12] text-white border-white/25'
-                            : 'bg-transparent text-zinc-400 border-white/[0.06] hover:text-zinc-200'
+                            ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                            : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         {option}
@@ -510,7 +608,7 @@ export default function App() {
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] rounded-xl bg-white text-[#070709] text-sm font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--accent-bg)] text-[var(--accent-fg)] text-sm font-semibold hover:bg-[var(--accent-bg-hover)] active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2"
                 >
                   <Plus className="w-4 h-4 stroke-[2.25]" />
                   <span>Add Task</span>
@@ -521,13 +619,15 @@ export default function App() {
             {/* Desktop Progress Overview */}
             <section
               aria-label="Progress overview"
-              className="bg-[#0F0F13] border border-white/[0.08] rounded-2xl p-5"
+              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 backdrop-blur-md"
             >
               <div className="flex items-center gap-4">
                 <ProgressRing completed={stats.completed} total={stats.total} size={58} />
                 <div>
-                  <p className="text-sm font-medium text-white">Daily Momentum</p>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                    Daily Momentum
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     {stats.active === 0 && stats.total > 0
                       ? 'Everything checked off'
                       : `${stats.active} ${stats.active === 1 ? 'task' : 'tasks'} left`}
@@ -535,24 +635,24 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-white/[0.07] grid grid-cols-3 divide-x divide-white/[0.07] text-center">
+              <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] grid grid-cols-3 divide-x divide-[var(--border-subtle)] text-center">
                 <div>
-                  <p className="font-mono text-lg font-medium text-white tabular-nums">
+                  <p className="font-mono text-lg font-medium text-[var(--text-primary)] tabular-nums">
                     {stats.total}
                   </p>
-                  <p className="text-[11px] text-zinc-400">Total</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">Total</p>
                 </div>
                 <div>
-                  <p className="font-mono text-lg font-medium text-white tabular-nums">
+                  <p className="font-mono text-lg font-medium text-[var(--text-primary)] tabular-nums">
                     {stats.active}
                   </p>
-                  <p className="text-[11px] text-zinc-400">Active</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">Active</p>
                 </div>
                 <div>
-                  <p className="font-mono text-lg font-medium text-emerald-400 tabular-nums">
+                  <p className="font-mono text-lg font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
                     {stats.completed}
                   </p>
-                  <p className="text-[11px] text-zinc-400">Done</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">Done</p>
                 </div>
               </div>
             </section>
@@ -560,7 +660,7 @@ export default function App() {
             {/* Desktop Category Filter List */}
             <nav
               aria-label="Filter by category"
-              className="bg-[#0F0F13] border border-white/[0.08] rounded-2xl p-2"
+              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2 backdrop-blur-md"
             >
               {(['All', ...CATEGORIES] as const).map((cat) => {
                 const active = categoryFilter === cat;
@@ -571,12 +671,14 @@ export default function App() {
                     onClick={() => setCategoryFilter(cat)}
                     className={`w-full min-h-[42px] px-3.5 rounded-xl flex items-center justify-between text-sm transition-colors ${
                       active
-                        ? 'bg-white/[0.09] text-white font-medium'
-                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+                        ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] font-medium'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
                     }`}
                   >
-                    <span className="truncate">{cat === 'All' ? 'All Categories' : cat}</span>
-                    <span className="font-mono text-xs tabular-nums text-zinc-400">
+                    <span className="truncate">
+                      {cat === 'All' ? 'All Categories' : cat}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                       {categoryCounts[cat] ?? 0}
                     </span>
                   </button>
@@ -587,44 +689,13 @@ export default function App() {
 
           {/* Right Main Task Stream */}
           <section aria-label="Task list" className="min-w-0">
-            {/* Desktop Heading */}
-            <div className="hidden lg:flex items-end justify-between gap-4 mb-5">
-              <div>
-                <h1 className="font-display text-3xl font-semibold text-white tracking-tight text-balance">
-                  {categoryFilter === 'All' ? 'Workspace Tasks' : `${categoryFilter} Tasks`}
-                </h1>
-                <p className="text-sm text-zinc-400 mt-1 font-mono tabular-nums">
-                  {filteredTodos.length} shown · {stats.active} active
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                {stats.completed > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClearCompleted}
-                    className="min-h-[40px] px-3 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors whitespace-nowrap"
-                  >
-                    Clear completed
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleResetDemo}
-                  className="min-h-[40px] px-3 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset sample</span>
-                </button>
-              </div>
-            </div>
-
             {/* Search, Status Segmented Control, and Sort Controls */}
             <div className="space-y-3 mb-4">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
                 {/* Search input */}
                 <div className="relative flex-1 min-w-0">
                   <Search
-                    className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -634,14 +705,14 @@ export default function App() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search tasks..."
                     aria-label="Search tasks"
-                    className="w-full min-h-[44px] pl-10 pr-10 rounded-xl bg-[#0F0F13] border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/35 transition-colors"
+                    className="w-full min-h-[44px] pl-10 pr-10 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="min-h-[40px] min-w-[40px] absolute right-0.5 top-1/2 -translate-y-1/2 flex items-center justify-center text-zinc-400 hover:text-white"
+                      className="min-h-[40px] min-w-[40px] absolute right-0.5 top-1/2 -translate-y-1/2 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -653,7 +724,7 @@ export default function App() {
                   <div
                     role="tablist"
                     aria-label="Filter by completion status"
-                    className="flex items-center p-1 bg-[#0F0F13] border border-white/[0.08] rounded-xl flex-1 sm:flex-initial"
+                    className="flex items-center p-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex-1 sm:flex-initial"
                   >
                     {(['all', 'active', 'completed'] as const).map((tab) => {
                       const active = statusFilter === tab;
@@ -668,8 +739,8 @@ export default function App() {
                           onClick={() => setStatusFilter(tab)}
                           className={`flex-1 sm:flex-initial min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                             active
-                              ? 'bg-white text-[#070709]'
-                              : 'text-zinc-400 hover:text-white'
+                              ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)]'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {label}
@@ -680,22 +751,31 @@ export default function App() {
 
                   <div className="relative shrink-0">
                     <ArrowUpDown
-                      className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-3.5 h-3.5 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <select
                       aria-label="Sort tasks"
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as TodoSort)}
-                      className="min-h-[44px] pl-8 pr-3 rounded-xl bg-[#0F0F13] border border-white/[0.08] text-xs font-medium text-zinc-200 focus:outline-none focus:border-white/35 appearance-none cursor-pointer"
+                      className="min-h-[44px] pl-8 pr-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-strong)] appearance-none cursor-pointer"
                     >
-                      <option value="newest" className="bg-[#0F0F13]">
+                      <option
+                        value="newest"
+                        className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                      >
                         Newest
                       </option>
-                      <option value="priority" className="bg-[#0F0F13]">
+                      <option
+                        value="priority"
+                        className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                      >
                         Priority
                       </option>
-                      <option value="alphabetical" className="bg-[#0F0F13]">
+                      <option
+                        value="alphabetical"
+                        className="bg-white text-zinc-900 dark:bg-[#0F0F13] dark:text-zinc-100"
+                      >
                         A–Z
                       </option>
                     </select>
@@ -717,8 +797,8 @@ export default function App() {
                       onClick={() => setCategoryFilter(cat)}
                       className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
                         active
-                          ? 'bg-white text-[#070709] border-white'
-                          : 'bg-[#0F0F13] text-zinc-300 border-white/[0.08] hover:border-white/20'
+                          ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-transparent'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       {cat} ({categoryCounts[cat] ?? 0})
@@ -729,7 +809,7 @@ export default function App() {
             </div>
 
             {/* Task List Container */}
-            <div className="bg-[#0D0D11] border border-white/[0.08] rounded-2xl overflow-hidden divide-y divide-white/[0.06]">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden divide-y divide-[var(--border-subtle)] backdrop-blur-md">
               {filteredTodos.length > 0 ? (
                 filteredTodos.map((task) => (
                   <TaskRow
@@ -742,15 +822,13 @@ export default function App() {
                 ))
               ) : (
                 <div className="px-6 py-14 text-center">
-                  <div className="w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center mx-auto mb-3.5 text-zinc-400">
+                  <div className="w-11 h-11 rounded-2xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mx-auto mb-3.5 text-[var(--text-secondary)]">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
-                  <p className="font-display text-base font-medium text-white">
-                    {hasActiveFilters
-                      ? 'No matching tasks'
-                      : 'Your task list is clear'}
+                  <p className="font-display text-base font-medium text-[var(--text-primary)]">
+                    {hasActiveFilters ? 'No matching tasks' : 'Your task list is clear'}
                   </p>
-                  <p className="text-sm text-zinc-400 mt-1 max-w-xs mx-auto">
+                  <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-xs mx-auto">
                     {hasActiveFilters
                       ? 'Try clearing your search or switching category filters.'
                       : 'Add a task below to start organizing your day.'}
@@ -764,7 +842,7 @@ export default function App() {
                           setCategoryFilter('All');
                           setSearchQuery('');
                         }}
-                        className="min-h-[44px] px-4 rounded-xl bg-white text-[#070709] text-sm font-semibold hover:bg-zinc-200 transition-colors whitespace-nowrap"
+                        className="min-h-[44px] px-4 rounded-xl bg-[var(--accent-bg)] text-[var(--accent-fg)] text-sm font-semibold hover:bg-[var(--accent-bg-hover)] transition-colors whitespace-nowrap"
                       >
                         Reset Filters
                       </button>
@@ -777,14 +855,14 @@ export default function App() {
                             setSheetSeedTitle('');
                             setSheetOpen(true);
                           }}
-                          className="min-h-[44px] px-4 rounded-xl bg-white text-[#070709] text-sm font-semibold hover:bg-zinc-200 transition-colors whitespace-nowrap"
+                          className="min-h-[44px] px-4 rounded-xl bg-[var(--accent-bg)] text-[var(--accent-fg)] text-sm font-semibold hover:bg-[var(--accent-bg-hover)] transition-colors whitespace-nowrap"
                         >
                           Add First Task
                         </button>
                         <button
                           type="button"
                           onClick={handleResetDemo}
-                          className="min-h-[44px] px-4 rounded-xl border border-white/[0.1] text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] transition-colors whitespace-nowrap"
+                          className="min-h-[44px] px-4 rounded-xl border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap"
                         >
                           Load Sample Tasks
                         </button>
@@ -801,7 +879,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleClearCompleted}
-                  className="min-h-[44px] px-3 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+                  className="min-h-[44px] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   Clear {stats.completed} completed
                 </button>
@@ -816,15 +894,15 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-40 bg-[#18181F] border border-white/[0.14] rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3"
+          className="fixed bottom-20 lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-40 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3 backdrop-blur-xl"
         >
-          <p className="text-xs sm:text-sm text-zinc-200 truncate">
+          <p className="text-xs sm:text-sm text-[var(--text-primary)] truncate">
             Deleted “{recentlyDeleted.task.title}”
           </p>
           <button
             type="button"
             onClick={handleUndoDelete}
-            className="min-h-[36px] px-3 rounded-lg bg-white text-[#070709] text-xs font-semibold hover:bg-zinc-200 shrink-0 whitespace-nowrap"
+            className="min-h-[36px] px-3 rounded-lg bg-[var(--accent-bg)] text-[var(--accent-fg)] text-xs font-semibold hover:bg-[var(--accent-bg-hover)] shrink-0 whitespace-nowrap"
           >
             Undo
           </button>
@@ -832,7 +910,7 @@ export default function App() {
       )}
 
       {/* Mobile Sticky Bottom Quick-Add Bar (Thumb Zone) */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0A0A0D]/95 backdrop-blur-xl border-t border-white/[0.1] px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--bg-sticky)] backdrop-blur-xl border-t border-[var(--border-subtle)] px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <form
           onSubmit={handleMobileQuickSubmit}
           className="flex items-center gap-2 max-w-xl mx-auto"
@@ -846,7 +924,7 @@ export default function App() {
             value={mobileTitle}
             onChange={(e) => setMobileTitle(e.target.value)}
             placeholder="Add a task..."
-            className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-[#15151B] border border-white/[0.1] text-base text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
+            className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
           />
           <button
             type="button"
@@ -856,14 +934,14 @@ export default function App() {
               setSheetOpen(true);
             }}
             aria-label="Add task with category and priority options"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#15151B] border border-white/[0.1] text-zinc-300 hover:text-white active:scale-95 transition-all shrink-0"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-all shrink-0"
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
           <button
             type="submit"
             aria-label="Add task"
-            className="min-h-[44px] px-4 rounded-xl bg-white text-[#070709] text-sm font-semibold hover:bg-zinc-200 active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-4 rounded-xl bg-[var(--accent-bg)] text-[var(--accent-fg)] text-sm font-semibold hover:bg-[var(--accent-bg-hover)] active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             Add
           </button>

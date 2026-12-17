@@ -8,6 +8,8 @@ export type TodoStatusFilter = 'all' | 'active' | 'completed';
 
 export type TodoSort = 'newest' | 'priority' | 'alphabetical';
 
+export type ThemeMode = 'light' | 'dark' | 'snowing';
+
 export interface TodoItem {
   id: string;
   title: string;

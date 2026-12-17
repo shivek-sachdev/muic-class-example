@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Outfit", system-ui, -apple-system, sans-serif;
@@ -6,18 +7,91 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  color-scheme: light;
+  --bg-canvas: #f7f7f8;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f1f1f4;
+  --bg-surface-hover: rgba(9, 9, 11, 0.03);
+  --bg-surface-muted: rgba(9, 9, 11, 0.025);
+  --bg-input: #f4f4f6;
+  --bg-sticky: rgba(255, 255, 255, 0.92);
+  --border-subtle: rgba(9, 9, 11, 0.09);
+  --border-strong: rgba(9, 9, 11, 0.16);
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent-bg: #09090b;
+  --accent-bg-hover: #27272a;
+  --accent-fg: #ffffff;
+  --ring-track: rgba(9, 9, 11, 0.09);
+  --ring-fill: #09090b;
+  --selection-bg: rgba(9, 9, 11, 0.14);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #070709;
+  --bg-surface: #0f0f13;
+  --bg-surface-elevated: #17171d;
+  --bg-surface-hover: rgba(255, 255, 255, 0.03);
+  --bg-surface-muted: rgba(255, 255, 255, 0.015);
+  --bg-input: #070709;
+  --bg-sticky: rgba(10, 10, 13, 0.92);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f4f4f6;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent-bg: #ffffff;
+  --accent-bg-hover: #e4e4e7;
+  --accent-fg: #070709;
+  --ring-track: rgba(255, 255, 255, 0.09);
+  --ring-fill: #f4f4f6;
+  --selection-bg: rgba(255, 255, 255, 0.2);
+}
+
+html.snowing {
+  color-scheme: dark;
+  --bg-canvas: #07101d;
+  --bg-surface: rgba(15, 29, 50, 0.84);
+  --bg-surface-elevated: rgba(22, 42, 72, 0.88);
+  --bg-surface-hover: rgba(186, 230, 253, 0.05);
+  --bg-surface-muted: rgba(186, 230, 253, 0.02);
+  --bg-input: rgba(8, 17, 31, 0.9);
+  --bg-sticky: rgba(8, 17, 31, 0.92);
+  --border-subtle: rgba(186, 230, 253, 0.14);
+  --border-strong: rgba(186, 230, 253, 0.26);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-bg: #e0f2fe;
+  --accent-bg-hover: #bae6fd;
+  --accent-fg: #07101d;
+  --ring-track: rgba(186, 230, 253, 0.16);
+  --ring-fill: #bae6fd;
+  --selection-bg: rgba(186, 230, 253, 0.25);
+}
+
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: #070709;
-    color: #f4f4f6;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   body {
     overflow-x: hidden;
     letter-spacing: 0.01em;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--text-primary);
   }
 }
 
